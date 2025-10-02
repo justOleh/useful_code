@@ -2,40 +2,45 @@
 
 # Check if the correct number of arguments is provided
 if [ "$#" -ne 2 ]; then
-    # example usage: sagemaker_pipelines 3.10
+    # Example usage: sagemaker_pipelines 3.10
     echo "Usage: $0 <env_name> <python_version>"
     exit 1
 fi
 
-# Assign the argument to a variable
+# Assign the arguments to variables
 env_name=$1
 python_version=$2
 
-# Define the folder for virtual environments
-envs_folder=".envs"
-
-# Create the conda environment
-conda create python=${python_version} --prefix ${envs_folder}/${env_name}
+# Create the Conda environment
+conda create -y python=${python_version} --name ${env_name}
 if [ $? -ne 0 ]; then
-    echo "Failed to create virtual environment."
+    echo "Failed to create Conda environment."
     exit 1
 fi
 
-# Initialize conda
-conda init zsh
-if [ $? -ne 0 ]; then
-    echo "Failed to initialize conda."
+# Initialize Conda for the current shell if not already initialized
+if ! grep -q "conda initialize" ~/.bashrc && ! grep -q "conda initialize" ~/.zshrc; then
+    echo "Running 'conda init' to initialize the shell for Conda."
+    conda init
+    echo "Please restart your shell or source your shell configuration file to complete the initialization."
     exit 1
 fi
 
-# Activate the virtual environment
+# Source Conda to make sure the 'conda' command works in this script
+eval "$(conda shell.bash hook)" || eval "$(conda shell.zsh hook)"
+if [ $? -ne 0 ]; then
+    echo "Failed to load Conda shell integration."
+    exit 1
+fi
+
+# Activate the Conda environment
 conda activate ${env_name}
 if [ $? -ne 0 ]; then
-    echo "Failed to activate virtual environment."
+    echo "Failed to activate Conda environment."
     exit 1
 fi
 
-# Install ipykernel in the virtual environment
+# Upgrade pip and install ipykernel in the environment
 python -m pip install --upgrade pip
 python -m pip install ipykernel
 if [ $? -ne 0 ]; then
@@ -43,13 +48,13 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# Install the Jupyter kernel
-python3 -m ipykernel install --user --name="${env_name}"
+# Register the Jupyter kernel with the environment name
+python -m ipykernel install --user --name="${env_name}" --display-name "Python (${env_name})"
 if [ $? -ne 0 ]; then
     echo "Failed to install Jupyter kernel."
     exit 1
 fi
 
-echo "Virtual environment and Jupyter kernel setup complete."
-echo "Virtual environment: ${envs_folder}/${env_name}"
-echo "Jupyter kernel name: ${env_name}"
+echo "Conda environment and Jupyter kernel setup complete."
+echo "Conda environment name: ${env_name}"
+echo "Jupyter kernel name: Python (${env_name})"
