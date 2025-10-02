@@ -1,26 +1,35 @@
 #!/bin/bash
 
 # Check if the correct number of arguments is provided
-if [ "$#" -ne 1 ]; then
-    echo "Usage: $0 <env_name>"
+if [ "$#" -ne 2 ]; then
+    # example usage: sagemaker_pipelines 3.10
+    echo "Usage: $0 <env_name> <python_version>"
     exit 1
 fi
 
 # Assign the argument to a variable
 env_name=$1
+python_version=$2
 
 # Define the folder for virtual environments
 envs_folder=".envs"
 
-# Create the virtual environment
-python -m venv "${envs_folder}/${env_name}"
+# Create the conda environment
+conda create python=${python_version} --prefix ${envs_folder}/${env_name}
 if [ $? -ne 0 ]; then
     echo "Failed to create virtual environment."
     exit 1
 fi
 
+# Initialize conda
+conda init zsh
+if [ $? -ne 0 ]; then
+    echo "Failed to initialize conda."
+    exit 1
+fi
+
 # Activate the virtual environment
-source "${envs_folder}/${env_name}/bin/activate"
+conda activate ${env_name}
 if [ $? -ne 0 ]; then
     echo "Failed to activate virtual environment."
     exit 1
